@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, Tag, Package, Sliders, LayoutGrid, BarChart2, Settings } from 'lucide-react'
+import { Home, Tag, Package, Sliders, LayoutGrid, BarChart2, Settings, ArrowDownUp, ClipboardList } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 const NAV_ITEMS = [
@@ -7,7 +7,9 @@ const NAV_ITEMS = [
   { to: '/admin/menu/items', icon: Package, label: '餐點' },
   { to: '/admin/menu/addons', icon: Sliders, label: '加料' },
   { to: '/admin/table-layout', icon: LayoutGrid, label: '桌位' },
+  { to: '/admin/orders', icon: ClipboardList, label: '訂單' },
   { to: '/admin/reports', icon: BarChart2, label: '報表' },
+  { to: '/admin/data-transfer', icon: ArrowDownUp, label: '資料' },
   { to: '/admin/settings', icon: Settings, label: '設定' }
 ]
 

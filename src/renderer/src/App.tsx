@@ -13,7 +13,10 @@ import AddonsPage from './pages/admin/AddonsPage'
 import TableLayoutPage from './pages/admin/TableLayoutPage'
 import ReportsPage from './pages/admin/ReportsPage'
 import SettingsPage from './pages/admin/SettingsPage'
+import DataTransferPage from './pages/admin/DataTransferPage'
+import OrdersPage from './pages/admin/OrdersPage'
 import LicensePage from './pages/LicensePage'
+import LicenseGuard from './components/LicenseGuard'
 
 export default function App(): React.ReactElement {
   const { toasts, dismiss, subscribe } = useToastManager()
@@ -26,10 +29,10 @@ export default function App(): React.ReactElement {
     <ToastProvider>
       <Routes>
         {/* 主畫面：點餐介面 */}
-        <Route path="/" element={<OrderPage />} />
+        <Route path="/" element={<LicenseGuard><OrderPage /></LicenseGuard>} />
         {/* 桌位總覽 */}
-        <Route path="/tables" element={<MainPage />} />
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/tables" element={<LicenseGuard><MainPage /></LicenseGuard>} />
+        <Route path="/admin" element={<LicenseGuard><AdminLayout /></LicenseGuard>}>
           <Route index element={<Navigate to="menu/categories" replace />} />
           <Route path="menu" element={<Navigate to="categories" replace />} />
           <Route path="menu/categories" element={<CategoriesPage />} />
@@ -38,6 +41,8 @@ export default function App(): React.ReactElement {
           <Route path="table-layout" element={<TableLayoutPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="data-transfer" element={<DataTransferPage />} />
+          <Route path="orders" element={<OrdersPage />} />
         </Route>
         <Route path="/license" element={<LicensePage />} />
       </Routes>

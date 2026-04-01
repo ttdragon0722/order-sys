@@ -38,10 +38,44 @@ export class CategoryRepository {
   }
 
   async delete(id: string): Promise<number> {
+    const cat = await new Promise<Category | null>((resolve, reject) => {
+      categoriesDb.findOne({ _id: id }, (err, doc) => {
+        if (err) reject(err)
+        else resolve(doc as Category | null)
+      })
+    })
+    if (cat?.isSystem) throw new Error('系統分類不可刪除')
     return new Promise((resolve, reject) => {
       categoriesDb.remove({ _id: id }, {}, (err, n) => {
         if (err) reject(err)
         else resolve(n)
+      })
+    })
+  }
+
+  async ensureTakeoutSystemCategory(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      categoriesDb.findOne({ isSystem: true, menuType: 'takeout' }, (err, doc) => {
+        if (err) return reject(err)
+        if (doc) return resolve()
+        const now = new Date()
+        categoriesDb.insert(
+          {
+            name: '外帶菜單',
+            icon: '🥡',
+            menuType: 'takeout',
+            defaultAddonGroupIds: [],
+            sortOrder: 0,
+            isActive: true,
+            isSystem: true,
+            createdAt: now,
+            updatedAt: now
+          },
+          (insertErr) => {
+            if (insertErr) reject(insertErr)
+            else resolve()
+          }
+        )
       })
     })
   }

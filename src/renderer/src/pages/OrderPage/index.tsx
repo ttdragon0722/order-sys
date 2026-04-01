@@ -9,9 +9,9 @@ import type {
 
 import OrderTopBar from './OrderTopBar'
 import CategorySidebar from './CategorySidebar'
-import NewOrderPanel from './NewOrderPanel'
+import CurrentOrderPanel from './CurrentOrderPanel'
 import ExistingOrderGrid from './ExistingOrderGrid'
-import AddonPanel from './AddonPanel'
+import AddonDialog from './AddonDialog'
 import CheckoutDialog from './CheckoutDialog'
 
 export interface PendingItem {
@@ -79,7 +79,9 @@ export default function OrderPage(): React.ReactElement {
 
   // ── 菜單品項 ──────────────────────────────────────────────────────────────
 
-  const activeCategories = categories.filter((c) => c.isActive)
+  const activeCategories = categories.filter(
+    (c) => c.isActive && c.menuType === cartStore.orderType
+  )
   const displayItems = selectedCategoryId
     ? allItems.filter((i) => i.categoryId === selectedCategoryId && i.isAvailable)
     : []
@@ -179,7 +181,6 @@ export default function OrderPage(): React.ReactElement {
       if (targetOrderId) {
         await window.api.orders.addItems(targetOrderId, orderItems)
         await window.api.orders.print(targetOrderId)
-        cartStore.setExistingOrder(targetOrderId)
       } else {
         const order = await window.api.orders.create({
           order: {
@@ -195,10 +196,10 @@ export default function OrderPage(): React.ReactElement {
           items: orderItems
         })
         await window.api.orders.print(order._id)
-        cartStore.setExistingOrder(order._id)
       }
 
       cartStore.clearCart()
+      cartStore.setExistingOrder(null)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['orders'] })
@@ -224,7 +225,6 @@ export default function OrderPage(): React.ReactElement {
 
   const handleAddMore = useCallback(
     (order: OrderWithItems) => {
-      cartStore.clearCart()
       cartStore.setExistingOrder(order._id)
       if (order.type === 'dine-in') {
         cartStore.setOrderType('dine-in')
@@ -239,6 +239,11 @@ export default function OrderPage(): React.ReactElement {
     },
     [cartStore]
   )
+
+  const handleCancelAddMore = useCallback(() => {
+    cartStore.clearCart()
+    cartStore.setExistingOrder(null)
+  }, [cartStore])
 
   // ── 完成訂單 ─────────────────────────────────────────────────────────────
 
@@ -276,8 +281,6 @@ export default function OrderPage(): React.ReactElement {
         orderType={cartStore.orderType}
         tableId={cartStore.tableId}
         tableNumber={cartStore.tableNumber}
-        existingOrder={existingOrder}
-        cartSubtotal={cartStore.subtotal()}
         onOrderTypeChange={cartStore.setOrderType}
         onTableChange={cartStore.setTable}
         onTableClear={cartStore.clearTable}
@@ -289,14 +292,31 @@ export default function OrderPage(): React.ReactElement {
           items={allItems}
           selectedCategoryId={selectedCategoryId}
           collapsed={sidebarCollapsed}
+          orderType={cartStore.orderType}
           onSelectCategory={setSelectedCategoryId}
           onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
           onItemClick={handleItemClick}
         />
 
-        <div className="flex flex-col flex-1 overflow-hidden">
-          <NewOrderPanel
+        {cartStore.items.length > 0 && (
+          <CurrentOrderPanel
             items={cartStore.items}
+            existingTotal={existingOrder?.total ?? 0}
+            editingState={
+              pendingItem && editingCartItem
+                ? {
+                    pendingItem,
+                    editingCartItem,
+                    groups: panelGroups,
+                    options: panelOptions,
+                    onConfirm: handleAddonConfirm,
+                    onCancelEdit: () => {
+                      setPendingItem(null)
+                      setEditingCartItem(null)
+                    }
+                  }
+                : null
+            }
             onEditItem={handleEditCartItem}
             onRemoveItem={cartStore.removeItem}
             onCancel={() => {
@@ -311,28 +331,30 @@ export default function OrderPage(): React.ReactElement {
             }}
             isPrinting={printMutation.isPending}
           />
+        )}
 
+        <div className="flex flex-col flex-1 overflow-hidden">
           <ExistingOrderGrid
             orders={activeOrders}
-            activeOrderId={existingOrder?._id}
+            activeOrderId={cartStore.existingOrderId}
             onAddMore={handleAddMore}
+            onCancelAddMore={handleCancelAddMore}
             onCheckout={handleCheckoutOrder}
             onComplete={(orderId) => completeMutation.mutate(orderId)}
           />
-
-          <AddonPanel
-            pendingItem={pendingItem}
-            editingCartItem={editingCartItem}
-            groups={panelGroups}
-            options={panelOptions}
-            onConfirm={handleAddonConfirm}
-            onCancel={() => {
-              setPendingItem(null)
-              setEditingCartItem(null)
-            }}
-          />
         </div>
       </div>
+
+      {/* 新增品項：全版 overlay */}
+      {pendingItem && !editingCartItem && (
+        <AddonDialog
+          pendingItem={pendingItem}
+          groups={panelGroups}
+          options={panelOptions}
+          onConfirm={handleAddonConfirm}
+          onCancel={() => setPendingItem(null)}
+        />
+      )}
 
       {showCheckout && (
         <CheckoutDialog

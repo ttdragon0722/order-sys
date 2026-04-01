@@ -11,6 +11,7 @@ export interface Category {
   defaultAddonGroupIds: string[]
   sortOrder: number
   isActive: boolean
+  isSystem?: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -231,6 +232,42 @@ export interface TopItemData {
   itemCode?: string
   quantity: number
   revenue: number
+}
+
+// ─── Data Transfer ────────────────────────────────────────────────────────────
+
+export interface ExportOptions {
+  includeMenu: boolean
+  includeTables: boolean
+  includeSettings: boolean
+}
+
+export interface ExportData {
+  version: '1.0'
+  exportedAt: string
+  data: {
+    categories?: Category[]
+    items?: Item[]
+    addonGroups?: AddonGroup[]
+    addonOptions?: AddonOption[]
+    tables?: Table[]
+    settings?: Settings | null
+  }
+}
+
+export interface ImportCounts {
+  categories: number
+  items: number
+  addonGroups: number
+  addonOptions: number
+  tables: number
+  settings: boolean
+}
+
+export interface ImportResult {
+  success: boolean
+  message: string
+  counts: ImportCounts
 }
 
 // ─── Cart (renderer only) ─────────────────────────────────────────────────────

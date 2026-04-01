@@ -9,6 +9,7 @@ import { registerOrderHandlers } from './ipc/orders'
 import { registerReportHandlers } from './ipc/reports'
 import { registerSettingsHandlers } from './ipc/settings'
 import { registerLicenseHandlers } from './ipc/license'
+import { registerDataTransferHandlers } from './ipc/dataTransfer'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -57,6 +58,7 @@ app.whenReady().then(() => {
   registerReportHandlers()
   registerSettingsHandlers()
   registerLicenseHandlers()
+  registerDataTransferHandlers()
 
   createWindow()
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Lock } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -22,6 +22,7 @@ export default function CategoriesPage(): React.ReactElement {
   const qc = useQueryClient()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [editingIsSystem, setEditingIsSystem] = useState(false)
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['categories'],
@@ -78,12 +79,14 @@ export default function CategoriesPage(): React.ReactElement {
       isActive: cat.isActive
     })
     setEditingId(cat._id)
+    setEditingIsSystem(!!cat.isSystem)
     setShowForm(true)
   }
 
   function closeForm(): void {
     setShowForm(false)
     setEditingId(null)
+    setEditingIsSystem(false)
     reset()
   }
 
@@ -130,7 +133,14 @@ export default function CategoriesPage(): React.ReactElement {
 
               <span className="text-xl w-8">{cat.icon ?? '📋'}</span>
               <div className="flex-1">
-                <div className="font-semibold text-foreground">{cat.name}</div>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-foreground">{cat.name}</span>
+                  {cat.isSystem && (
+                    <span className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
+                      <Lock className="h-3 w-3" />系統
+                    </span>
+                  )}
+                </div>
                 <div className="text-xs text-muted-foreground">
                   {cat.menuType === 'dine-in' ? '內用' : '外帶'} · {cat.isActive ? '啟用' : '停用'}
                 </div>
@@ -144,6 +154,8 @@ export default function CategoriesPage(): React.ReactElement {
                   size="icon"
                   onClick={() => deleteMutation.mutate(cat._id)}
                   className="text-destructive hover:text-destructive"
+                  disabled={!!cat.isSystem}
+                  title={cat.isSystem ? '系統分類不可刪除' : undefined}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -171,10 +183,13 @@ export default function CategoriesPage(): React.ReactElement {
               <input {...register('icon')} className={inputCls} placeholder="🍽️" />
             </Field>
             <Field label="菜單類型">
-              <select {...register('menuType')} className={inputCls}>
+              <select {...register('menuType')} className={inputCls} disabled={editingIsSystem}>
                 <option value="dine-in">內用</option>
                 <option value="takeout">外帶</option>
               </select>
+              {editingIsSystem && (
+                <p className="text-xs text-amber-600 mt-1">系統分類的菜單類型不可更改</p>
+              )}
             </Field>
             <Field label="預設加料群組">
               <div className="flex flex-col gap-1 max-h-32 overflow-y-auto">

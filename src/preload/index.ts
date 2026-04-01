@@ -39,6 +39,7 @@ const api: IpcApi = {
   orders: {
     getActive: () => ipcRenderer.invoke('orders:getActive'),
     getByTable: (tableId) => ipcRenderer.invoke('orders:getByTable', tableId),
+    queryAll: (range) => ipcRenderer.invoke('orders:queryAll', range),
     getHistory: (range) => ipcRenderer.invoke('orders:getHistory', range),
     getByMonth: (year, month) => ipcRenderer.invoke('orders:getByMonth', year, month),
     create: (payload) => ipcRenderer.invoke('orders:create', payload),
@@ -63,6 +64,11 @@ const api: IpcApi = {
     getStatus: () => ipcRenderer.invoke('license:getStatus'),
     activate: (key) => ipcRenderer.invoke('license:activate', key),
     getMachineId: () => ipcRenderer.invoke('license:getMachineId')
+  },
+  dataTransfer: {
+    exportJson: (options) => ipcRenderer.invoke('dataTransfer:exportJson', options),
+    exportExcel: (options) => ipcRenderer.invoke('dataTransfer:exportExcel', options),
+    import: () => ipcRenderer.invoke('dataTransfer:import')
   }
 }
 

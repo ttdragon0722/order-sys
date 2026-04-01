@@ -2,7 +2,10 @@ import { ipcMain } from 'electron'
 import { categoryRepository } from '../repositories/CategoryRepository'
 
 export function registerCategoryHandlers(): void {
-  ipcMain.handle('categories:getAll', () => categoryRepository.getAll())
+  ipcMain.handle('categories:getAll', async () => {
+    await categoryRepository.ensureTakeoutSystemCategory()
+    return categoryRepository.getAll()
+  })
 
   ipcMain.handle('categories:create', (_e, data) => categoryRepository.create(data))
 

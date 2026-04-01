@@ -6,6 +6,8 @@ export function registerOrderHandlers(): void {
 
   ipcMain.handle('orders:getByTable', (_e, tableId) => orderRepository.getByTable(tableId))
 
+  ipcMain.handle('orders:queryAll', (_e, range) => orderRepository.queryAll(range))
+
   ipcMain.handle('orders:getHistory', (_e, range) => orderRepository.getHistory(range))
 
   ipcMain.handle('orders:getByMonth', (_e, year, month) =>

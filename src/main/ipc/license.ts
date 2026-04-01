@@ -6,6 +6,10 @@ import type { LicenseInfo } from '../../shared/types'
 // 授權序號使用 Base32 Crockford 字母表
 const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
+function crockfordDecode(str: string): number {
+  return str.split('').reduce((acc, ch) => acc * 32 + CROCKFORD_ALPHABET.indexOf(ch), 0)
+}
+
 function verifyLicenseKey(key: string, machineId: string): LicenseInfo {
   try {
     // 基本格式驗證
@@ -16,26 +20,23 @@ function verifyLicenseKey(key: string, machineId: string): LicenseInfo {
       if (!CROCKFORD_ALPHABET.includes(ch)) return { status: 'invalid' }
     }
 
-    // 簡易版：從序號中解析嵌入的資訊
-    // 格式：前16字元 = machineId 前16字元的 Base32，後4字元 = 天數 checksum
-    // 正式版應使用 AES-256-CBC + HMAC-SHA256
     const embeddedMachineId = clean.slice(0, 8)
     const dateEncoded = clean.slice(8, 14)
     const daysEncoded = clean.slice(14, 18)
     const _checksum = clean.slice(18, 20)
 
-    // 機器 ID 前 8 字元比對（簡化版本）
+    // 機器 ID 前 8 字元比對
     const machinePrefix = machineId.replace(/-/g, '').slice(0, 8).toUpperCase()
     if (embeddedMachineId !== machinePrefix) return { status: 'invalid' }
 
-    // 解析日期（YYMMDD 編碼於 dateEncoded）
-    const yearNum = parseInt(dateEncoded.slice(0, 2), 32)
-    const monthNum = parseInt(dateEncoded.slice(2, 4), 32)
-    const dayNum = parseInt(dateEncoded.slice(4, 6), 32)
+    // 用 Crockford 解碼日期（YYMMDD）
+    const yearNum = crockfordDecode(dateEncoded.slice(0, 2))
+    const monthNum = crockfordDecode(dateEncoded.slice(2, 4))
+    const dayNum = crockfordDecode(dateEncoded.slice(4, 6))
     const startDate = new Date(2000 + yearNum, monthNum - 1, dayNum)
 
-    // 解析天數
-    const days = parseInt(daysEncoded, 32)
+    // 用 Crockford 解碼天數
+    const days = crockfordDecode(daysEncoded)
     const expireDate = new Date(startDate)
     expireDate.setDate(expireDate.getDate() + days)
 

@@ -21,9 +21,11 @@ export default function NewOrderPanel({
   onPrint,
   onCheckout,
   isPrinting
-}: Props): React.ReactElement {
+}: Props): React.ReactElement | null {
   const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0)
   const hasItems = items.length > 0
+
+  if (!hasItems) return null
 
   return (
     <div className="border-b border-border bg-card shrink-0">

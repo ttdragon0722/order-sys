@@ -50,6 +50,7 @@ export const useCartStore = create<CartState>()(
       set((state) => {
         state.tableId = id
         state.tableNumber = number
+        state.existingOrderId = null  // 切換桌號時取消加點狀態
       }),
 
     clearTable: () =>

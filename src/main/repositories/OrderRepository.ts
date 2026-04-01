@@ -56,6 +56,42 @@ export class OrderRepository {
     return withItems ?? null
   }
 
+  async queryAll(range: DateRange): Promise<OrderWithItems[]> {
+    const orderDbs = getOrderDbsForRange(range.start, range.end)
+    const itemDbs = getOrderItemDbsForRange(range.start, range.end)
+
+    const allOrders: Order[] = []
+    for (const db of orderDbs) {
+      const orders = await new Promise<Order[]>((resolve, reject) => {
+        db.find({
+          createdAt: { $gte: range.start, $lte: range.end }
+        }).exec((err, docs) => {
+          if (err) reject(err)
+          else resolve(docs as Order[])
+        })
+      })
+      allOrders.push(...orders)
+    }
+
+    const allItems: OrderItem[] = []
+    for (const db of itemDbs) {
+      const items = await new Promise<OrderItem[]>((resolve, reject) => {
+        db.find({}).exec((err, docs) => {
+          if (err) reject(err)
+          else resolve(docs as OrderItem[])
+        })
+      })
+      allItems.push(...items)
+    }
+
+    return allOrders
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map((order) => ({
+        ...order,
+        items: allItems.filter((i) => i.orderId === order._id)
+      }))
+  }
+
   async getHistory(range: DateRange): Promise<OrderWithItems[]> {
     const orderDbs = getOrderDbsForRange(range.start, range.end)
     const itemDbs = getOrderItemDbsForRange(range.start, range.end)

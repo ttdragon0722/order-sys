@@ -118,31 +118,44 @@ export default function MainPage(): React.ReactElement {
         <div
           className="grid gap-3"
           style={{
-            gridTemplateColumns: `repeat(${cols}, minmax(120px, 1fr))`
+            gridTemplateColumns: `repeat(${cols}, minmax(120px, 1fr))`,
+            gridAutoRows: 'minmax(96px, auto)'
           }}
         >
+          {/* 空格占位（明確位置） */}
           {Array.from({ length: rows * cols }, (_, idx) => {
             const row = Math.floor(idx / cols)
             const col = idx % cols
             const key = `${row}-${col}`
-            const table = tableByCell.get(key)
+            if (tableByCell.has(key)) return null
+            return (
+              <div
+                key={key}
+                className="rounded-xl border border-dashed border-border/40 bg-muted/20"
+                style={{ gridRow: row + 1, gridColumn: col + 1 }}
+              />
+            )
+          })}
 
-            // 非第一個 cell 的桌位格：渲染透明占位，保持 grid 結構
-            const isSecondaryCell =
-              table !== undefined &&
-              (table.cells[0].row !== row || table.cells[0].col !== col)
-
-            if (isSecondaryCell) {
-              return <div key={key} className="h-24" />
-            }
-
+          {/* 桌位 Card（含 row/col span） */}
+          {tablesWithStatus.map((table) => {
+            const allRows = table.cells.map((c) => c.row)
+            const allCols = table.cells.map((c) => c.col)
+            const minRow = Math.min(...allRows)
+            const minCol = Math.min(...allCols)
+            const rowSpan = Math.max(...allRows) - minRow + 1
+            const colSpan = Math.max(...allCols) - minCol + 1
             return (
               <TableCard
-                key={key}
-                table={table ?? null}
-                onClick={table ? () => handleTableClick(table) : undefined}
+                key={table._id}
+                table={table}
+                gridStyle={{
+                  gridRow: `${minRow + 1} / span ${rowSpan}`,
+                  gridColumn: `${minCol + 1} / span ${colSpan}`
+                }}
+                onClick={() => handleTableClick(table)}
                 onComplete={
-                  table?.status === 'checkout' && table.activeOrderId
+                  table.status === 'checkout' && table.activeOrderId
                     ? () => completeMutation.mutate(table.activeOrderId!)
                     : undefined
                 }
@@ -171,14 +184,16 @@ export default function MainPage(): React.ReactElement {
 function TableCard({
   table,
   onClick,
-  onComplete
+  onComplete,
+  gridStyle
 }: {
   table: TableWithStatus | null
   onClick?: () => void
   onComplete?: () => void
+  gridStyle?: React.CSSProperties
 }): React.ReactElement {
   if (!table) {
-    return <div className="h-24 rounded-xl border border-dashed border-border/40 bg-muted/20" />
+    return <div className="rounded-xl border border-dashed border-border/40 bg-muted/20" style={gridStyle} />
   }
 
   const statusColors = {
@@ -190,8 +205,9 @@ function TableCard({
   return (
     <button
       onClick={onClick}
+      style={gridStyle}
       className={cn(
-        'h-24 rounded-xl border-2 p-3 text-left transition-all w-full',
+        'h-full min-h-24 rounded-xl border-2 p-3 text-left transition-all w-full',
         statusColors[table.status]
       )}
     >

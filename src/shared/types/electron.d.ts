@@ -7,7 +7,8 @@ import type {
   Order, OrderItem, OrderWithItems, OrderCreate, OrderItemCreate, CheckoutData, DateRange,
   Settings, SettingsUpdate,
   LicenseInfo,
-  SummaryData, DailySalesData, TopItemData
+  SummaryData, DailySalesData, TopItemData,
+  ExportOptions, ImportResult
 } from './index'
 
 export interface IpcApi {
@@ -48,6 +49,7 @@ export interface IpcApi {
   orders: {
     getActive: () => Promise<OrderWithItems[]>
     getByTable: (tableId: string) => Promise<OrderWithItems | null>
+    queryAll: (range: DateRange) => Promise<OrderWithItems[]>
     getHistory: (range: DateRange) => Promise<OrderWithItems[]>
     getByMonth: (year: number, month: number) => Promise<OrderWithItems[]>
     create: (payload: { order: OrderCreate; items: OrderItemCreate[] }) => Promise<OrderWithItems>
@@ -72,6 +74,11 @@ export interface IpcApi {
     getStatus: () => Promise<LicenseInfo>
     activate: (key: string) => Promise<LicenseInfo>
     getMachineId: () => Promise<string>
+  }
+  dataTransfer: {
+    exportJson: (options: ExportOptions) => Promise<string | null>
+    exportExcel: (options: ExportOptions) => Promise<string | null>
+    import: () => Promise<ImportResult>
   }
 }
 
